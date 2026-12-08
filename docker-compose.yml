@@ -11,6 +11,12 @@ services:
       - "5432:5432"
     volumes:
       - postgres_campoverde_data:/var/lib/postgresql/data
+    healthcheck:
+      # -h 127.0.0.1: el servidor temporal de inicialización solo escucha por socket.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d campoverde_db"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
 
   mongo:
     image: mongo:8.0
@@ -43,8 +49,10 @@ services:
       - campoverde_logs:/app/logs
       - campoverde_storage:/app/storage
     depends_on:
-      - postgres
-      - mongo
+      postgres:
+        condition: service_healthy
+      mongo:
+        condition: service_started
 
 volumes:
   postgres_campoverde_data:

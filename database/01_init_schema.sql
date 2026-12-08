@@ -1,1 +1,0 @@
--- Esquema inicial de Campoverde (PostgreSQL). Fuente de verdad del DDL: nombres en inglés y snake_case.

@@ -10,4 +10,7 @@ dotnet run --project Campoverde.Api   # http://localhost:5252/scalar/v1
 dotnet test Campoverde.slnx
 ```
 
+El esquema se crea con migraciones (ver [`database/README.md`](database/README.md)). En Development se aplican al arrancar.
+Las pruebas necesitan Docker.
+
 Con Docker: copia `.env.example` como `.env`, completa los valores y ejecuta `docker compose up --build`.

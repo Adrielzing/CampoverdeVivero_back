@@ -1,4 +1,11 @@
 # Base de datos
 
-- `01_init_schema.sql`: todas las tablas, relaciones e índices.
-- En fase MVP no se usan migraciones de EF Core.
+El esquema se crea con migraciones de EF Core (`Campoverde.Infrastructure/Persistence/Migrations`).
+
+```bash
+dotnet tool restore
+dotnet ef migrations add <Nombre> -p Campoverde.Infrastructure -s Campoverde.Api -o Persistence/Migrations
+dotnet ef database update -p Campoverde.Infrastructure -s Campoverde.Api   # producción
+```
+
+En Development la API aplica las migraciones al arrancar.

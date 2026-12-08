@@ -1,6 +1,8 @@
 using System.Collections.Concurrent;
 using Microsoft.AspNetCore.Hosting;
+using Campoverde.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Serilog.Core;
 using Serilog.Events;
@@ -16,7 +18,23 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     public IReadOnlyList<LogEvent> LogEvents => _sink.Events.ToArray();
 
-    public virtual async Task InitializeAsync() => await _postgres.StartAsync();
+    public virtual async Task InitializeAsync()
+    {
+        await _postgres.StartAsync();
+        await WithDbAsync(db => db.Database.MigrateAsync());
+    }
+
+    public async Task WithDbAsync(Func<CampoverdeDbContext, Task> work)
+    {
+        await using var scope = Services.CreateAsyncScope();
+        await work(scope.ServiceProvider.GetRequiredService<CampoverdeDbContext>());
+    }
+
+    public async Task<T> WithDbAsync<T>(Func<CampoverdeDbContext, Task<T>> work)
+    {
+        await using var scope = Services.CreateAsyncScope();
+        return await work(scope.ServiceProvider.GetRequiredService<CampoverdeDbContext>());
+    }
 
     async Task IAsyncLifetime.DisposeAsync()
     {

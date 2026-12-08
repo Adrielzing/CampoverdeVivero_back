@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="Campoverde.Api/Campoverde.Api.csproj" />
+  <Project Path="Campoverde.Application/Campoverde.Application.csproj" />
+  <Project Path="Campoverde.Domain/Campoverde.Domain.csproj" />
+  <Project Path="Campoverde.Infrastructure/Campoverde.Infrastructure.csproj" />
+  <Project Path="Campoverde.Tests/Campoverde.Tests.csproj" />
+</Solution>

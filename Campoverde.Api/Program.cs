@@ -1,0 +1,74 @@
+using Campoverde.Api;
+using Campoverde.Api.Extensions;
+using Campoverde.Api.Middlewares;
+using Campoverde.Application;
+using Campoverde.Application.Common.Tracing;
+using Campoverde.Infrastructure;
+using Serilog;
+
+Log.Logger = new LoggerConfiguration()
+    .WriteTo.Console()
+    .CreateBootstrapLogger();
+
+try
+{
+    var builder = WebApplication.CreateBuilder(args);
+
+    builder.Host.UseSerilog((context, services, configuration) => configuration
+        .ReadFrom.Configuration(context.Configuration)
+        .ReadFrom.Services(services)
+        .Enrich.FromLogContext());
+
+    const string corsPolicyName = "FrontendCorsPolicy";
+    var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+    if (allowedOrigins.Length == 0 && !builder.Environment.IsDevelopment())
+    {
+        throw new InvalidOperationException("Cors:AllowedOrigins must list the frontend origins outside Development.");
+    }
+
+    builder.Services.AddCors(options => options.AddPolicy(corsPolicyName, policy => policy
+        .WithOrigins(allowedOrigins)
+        .AllowAnyHeader()
+        .AllowAnyMethod()
+        .AllowCredentials()
+        .WithExposedHeaders(RequestTrace.HeaderName)));
+
+    builder.Services.AddControllers()
+        .ConfigureApiBehaviorOptions(options =>
+            options.InvalidModelStateResponseFactory = InvalidRequestResponse.Create);
+    builder.Services.AddApiServices(builder.Configuration);
+    builder.Services.AddApplication();
+    builder.Services.AddInfrastructure(builder.Configuration);
+
+    var app = builder.Build();
+
+    app.UseMiddleware<TraceIdMiddleware>();
+    app.UseMiddleware<SecurityHeadersMiddleware>();
+
+    if (!app.Environment.IsDevelopment())
+    {
+        app.UseHsts();
+    }
+
+    app.UseSerilogRequestLogging();
+    app.UseExceptionHandler();
+    app.UseCors(corsPolicyName);
+    app.UseAuthentication();
+    app.UseAuthorization();
+    app.UseScalarDocumentation();
+    app.MapControllers();
+
+    app.MapGet("/api/health", () => Results.Ok(new { status = "Healthy", timestamp = DateTimeOffset.UtcNow }))
+       .WithName("HealthCheck")
+       .WithTags("System Health");
+
+    app.Run();
+}
+catch (Exception ex)
+{
+    Log.Fatal(ex, "Application terminated unexpectedly");
+}
+finally
+{
+    Log.CloseAndFlush();
+}

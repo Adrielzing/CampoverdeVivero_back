@@ -1,0 +1,18 @@
+# .NET
+[Bb]in/
+[Oo]bj/
+[Ll]ogs/
+*.user
+.vs/
+.nuget/
+
+# Secretos
+.env
+.env.*
+!.env.example
+appsettings.Local.json
+
+# Sistema e IDEs
+.DS_Store
+Thumbs.db
+.idea/

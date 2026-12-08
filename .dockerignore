@@ -6,3 +6,5 @@
 **/docker-compose*.yml
 **/*.user
 **/.env
+**/storage/
+**/logs/

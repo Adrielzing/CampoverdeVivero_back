@@ -61,6 +61,9 @@ public static class DependencyInjection
 
         services.AddScoped<IAuditLog, AuditLog>();
 
+        services.AddSingleton<LocalFileStorage>();
+        services.AddSingleton<IFileStorage>(sp => sp.GetRequiredService<LocalFileStorage>());
+
         services.AddMongoDb(configuration);
 
         return services;

@@ -19,6 +19,8 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     public RecordingAuditSink Audit { get; } = new();
 
+    public string StoragePath { get; } = Path.Combine(Path.GetTempPath(), $"campoverde-tests-{Guid.NewGuid():N}");
+
     public IReadOnlyList<LogEvent> LogEvents => _sink.Events.ToArray();
 
     public virtual async Task InitializeAsync()
@@ -43,6 +45,10 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     {
         await base.DisposeAsync();
         await _postgres.DisposeAsync();
+        if (Directory.Exists(StoragePath))
+        {
+            Directory.Delete(StoragePath, recursive: true);
+        }
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -51,6 +57,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("ConnectionStrings:DefaultConnection", _postgres.GetConnectionString());
         builder.UseSetting("JwtSettings:SecretKey", Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(48)));
         builder.UseSetting("Cors:AllowedOrigins:0", "http://localhost:4200");
+        builder.UseSetting("Storage:RootPath", StoragePath);
         builder.UseSetting("LoginThrottling:MaxRequestsPerIpPerMinute", "100000");
         builder.ConfigureServices(services =>
         {

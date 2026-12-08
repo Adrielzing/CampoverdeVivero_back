@@ -6,6 +6,8 @@ using Campoverde.Api.Middlewares;
 using Campoverde.Application;
 using Campoverde.Application.Common.Tracing;
 using Campoverde.Infrastructure;
+using Campoverde.Infrastructure.Services;
+using Microsoft.Extensions.FileProviders;
 using Serilog;
 
 Log.Logger = new LoggerConfiguration()
@@ -62,6 +64,15 @@ try
             diagnostics.Set("ClientIp", httpContext.Connection.RemoteIpAddress?.ToString()));
     app.UseExceptionHandler();
     app.UseCors(corsPolicyName);
+
+    // Fotos de productos: públicas, con nombres generados por el servidor.
+    var storage = app.Services.GetRequiredService<LocalFileStorage>();
+    Directory.CreateDirectory(storage.RootPath);
+    app.UseStaticFiles(new StaticFileOptions
+    {
+        FileProvider = new PhysicalFileProvider(storage.RootPath),
+        RequestPath = "/files",
+    });
     app.UseAuthentication();
     app.UseMiddleware<UserLogContextMiddleware>();
     app.UseRateLimiter();

@@ -49,7 +49,12 @@ try
     builder.Services.AddApplication();
     builder.Services.AddInfrastructure(builder.Configuration);
 
+    builder.Services.AddTrustedProxies(builder.Configuration);
+
     var app = builder.Build();
+
+    // Primero: la IP real del cliente la usan los logs, el límite de intentos y la bitácora.
+    app.UseForwardedHeaders();
 
     app.UseMiddleware<TraceIdMiddleware>();
     app.UseMiddleware<SecurityHeadersMiddleware>();

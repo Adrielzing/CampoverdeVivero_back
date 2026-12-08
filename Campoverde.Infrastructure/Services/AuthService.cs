@@ -11,6 +11,7 @@ namespace Campoverde.Infrastructure.Services;
 
 public sealed class AuthService(
     IApplicationDbContext db,
+    IUnitOfWork unitOfWork,
     IPasswordHasher passwordHasher,
     ITokenService tokens,
     LoginAttemptLimiter attempts,
@@ -94,11 +95,23 @@ public sealed class AuthService(
             return new AuthSession(Response(stored.User), null, null);
         }
 
-        stored.RevokedAt = now;
-        stored.RevocationReason = "rotated";
-        var session = StartSession(stored.User);
-        await db.SaveChangesAsync(cancellationToken);
-        return session;
+        // Solo una petición gana la rotación; las simultáneas reciben un access token sin cookie nueva.
+        return await unitOfWork.ExecuteInTransactionAsync<Result<AuthSession>>(async ct =>
+        {
+            var rotated = await db.RefreshTokens.Where(t => t.Id == stored.Id && t.RevokedAt == null)
+                .ExecuteUpdateAsync(u => u
+                    .SetProperty(t => t.RevokedAt, now)
+                    .SetProperty(t => t.RevocationReason, "rotated"), ct);
+            if (rotated == 0)
+            {
+                var reason = await db.RefreshTokens.Where(t => t.Id == stored.Id).Select(t => t.RevocationReason).SingleAsync(ct);
+                return reason == "rotated" ? new AuthSession(Response(stored.User), null, null) : AuthErrors.InvalidToken;
+            }
+
+            var session = StartSession(stored.User);
+            await db.SaveChangesAsync(ct);
+            return session;
+        }, cancellationToken);
     }
 
     public async Task LogoutAsync(string? refreshToken, CancellationToken cancellationToken)
@@ -118,6 +131,11 @@ public sealed class AuthService(
         stored.RevokedAt = DateTimeOffset.UtcNow;
         stored.RevocationReason = "logout";
         await db.SaveChangesAsync(cancellationToken);
+        // La cookie anterior tampoco debe seguir sirviendo durante el margen de rotación.
+        var recent = DateTimeOffset.UtcNow - RotationGrace;
+        await db.RefreshTokens
+            .Where(t => t.UserId == stored.UserId && t.RevocationReason == "rotated" && t.RevokedAt > recent)
+            .ExecuteUpdateAsync(u => u.SetProperty(t => t.RevocationReason, "logout"), cancellationToken);
         await securityEvents.RecordAsync("logout", stored.UserId, "success", cancellationToken);
     }
 
@@ -151,7 +169,8 @@ public sealed class AuthService(
         user.MustChangePassword = false;
         user.TemporaryPasswordExpiresAt = null;
         user.SecurityStamp = Guid.NewGuid().ToString("N");
-        await db.RefreshTokens.Where(t => t.UserId == userId && t.RevokedAt == null)
+        // Incluye las recién rotadas: si no, seguirían sirviendo durante el margen de rotación.
+        await db.RefreshTokens.Where(t => t.UserId == userId && (t.RevokedAt == null || t.RevocationReason == "rotated"))
             .ExecuteUpdateAsync(u => u
                 .SetProperty(t => t.RevokedAt, DateTimeOffset.UtcNow)
                 .SetProperty(t => t.RevocationReason, "password"), cancellationToken);

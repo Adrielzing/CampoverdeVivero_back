@@ -143,7 +143,7 @@ public sealed class UserService(
     private async Task EndSessionsAsync(User user, CancellationToken cancellationToken)
     {
         user.SecurityStamp = Guid.NewGuid().ToString("N");
-        await db.RefreshTokens.Where(t => t.UserId == user.Id && t.RevokedAt == null)
+        await db.RefreshTokens.Where(t => t.UserId == user.Id && (t.RevokedAt == null || t.RevocationReason == "rotated"))
             .ExecuteUpdateAsync(u => u
                 .SetProperty(t => t.RevokedAt, DateTimeOffset.UtcNow)
                 .SetProperty(t => t.RevocationReason, "admin"), cancellationToken);

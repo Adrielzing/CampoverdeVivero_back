@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Builder;
 using System.Collections.Concurrent;
 using Microsoft.AspNetCore.Hosting;
 using Campoverde.Application.Common.Interfaces;
@@ -16,6 +18,11 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
     private readonly MemorySink _sink = new();
+
+    /// <summary>TestServer no tiene IP de conexión: las pruebas la indican con esta cabecera.</summary>
+    public const string RemoteIpHeader = "X-Test-Remote-Ip";
+
+    public const string TrustedProxy = "10.10.0.1";
 
     public RecordingAuditSink Audit { get; } = new();
 
@@ -60,6 +67,8 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("JwtSettings:SecretKey", Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(48)));
         builder.UseSetting("Cors:AllowedOrigins:0", "http://localhost:4200");
         builder.UseSetting("Storage:RootPath", StoragePath);
+        builder.UseSetting("ForwardedHeaders:KnownProxies:0", TrustedProxy);
+        builder.ConfigureServices(services => services.AddSingleton<IStartupFilter, RemoteIpFilter>());
         builder.UseSetting("LoginThrottling:MaxRequestsPerIpPerMinute", "100000");
         builder.ConfigureServices(services =>
         {
@@ -81,4 +90,21 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 public sealed class ApiCollection : ICollectionFixture<ApiFactory>
 {
     public const string Name = "api";
+}
+
+internal sealed class RemoteIpFilter : IStartupFilter
+{
+    public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
+    {
+        app.Use((context, following) =>
+        {
+            if (context.Request.Headers.TryGetValue(ApiFactory.RemoteIpHeader, out var ip))
+            {
+                context.Connection.RemoteIpAddress = System.Net.IPAddress.Parse(ip.ToString());
+            }
+
+            return following(context);
+        });
+        next(app);
+    };
 }

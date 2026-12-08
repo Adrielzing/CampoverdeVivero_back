@@ -45,6 +45,7 @@ services:
       - Bootstrap__AdminEmail=${ADMIN_EMAIL:-}
       - Bootstrap__AdminPassword=${ADMIN_PASSWORD:-}
       - Cors__AllowedOrigins__0=http://localhost:4200
+      - ForwardedHeaders__KnownNetworks__0=${TRUSTED_PROXY_NETWORK:-}
     volumes:
       - campoverde_logs:/app/logs
       - campoverde_storage:/app/storage

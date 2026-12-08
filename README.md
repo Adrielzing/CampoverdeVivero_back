@@ -24,5 +24,7 @@ Usuarios de ejemplo (solo Development, con la clave de `Seed:DefaultPassword`): 
 - **Auditoría:** colecciones `audit_log` y `security_events` de MongoDB. Si MongoDB no está, la API sigue.
 - **Fotos:** carpeta `storage/`, servidas en `/files`. Respáldala junto con la base de datos.
 - En producción define `ADMIN_EMAIL`, `ADMIN_PASSWORD` y `Cors:AllowedOrigins`.
+- Detrás de un servidor web o proxy define `ForwardedHeaders:KnownNetworks` (o `KnownProxies`) con su dirección.
+  Sin esto, todos los clientes comparten la IP del proxy: el bloqueo de ingreso afecta a todos y los logs no sirven.
 
 Con Docker: copia `.env.example` como `.env`, completa los valores y ejecuta `docker compose up --build`.

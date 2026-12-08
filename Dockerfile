@@ -16,5 +16,7 @@ EXPOSE 8080
 ENV ASPNETCORE_URLS=http://+:8080
 ENV ASPNETCORE_ENVIRONMENT=Production
 COPY --from=build /app/publish .
+# La API escribe logs y fotos con un usuario sin privilegios.
+RUN mkdir -p /app/logs /app/storage && chown app:app /app/logs /app/storage
 USER app
 ENTRYPOINT ["dotnet", "Campoverde.Api.dll"]

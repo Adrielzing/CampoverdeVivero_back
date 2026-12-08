@@ -50,10 +50,13 @@ try
         app.UseHsts();
     }
 
-    app.UseSerilogRequestLogging();
+    app.UseSerilogRequestLogging(options =>
+        options.EnrichDiagnosticContext = (diagnostics, httpContext) =>
+            diagnostics.Set("ClientIp", httpContext.Connection.RemoteIpAddress?.ToString()));
     app.UseExceptionHandler();
     app.UseCors(corsPolicyName);
     app.UseAuthentication();
+    app.UseMiddleware<UserLogContextMiddleware>();
     app.UseAuthorization();
     app.UseScalarDocumentation();
     app.MapControllers();
@@ -64,7 +67,7 @@ try
 
     app.Run();
 }
-catch (Exception ex)
+catch (Exception ex) when (ex is not HostAbortedException)
 {
     Log.Fatal(ex, "Application terminated unexpectedly");
 }
@@ -72,3 +75,5 @@ finally
 {
     Log.CloseAndFlush();
 }
+
+public partial class Program;

@@ -17,6 +17,7 @@ public sealed class UserService(
     IPasswordHasher passwordHasher,
     IValidator<CreateUserRequest> createValidator,
     IValidator<UpdateUserRequest> updateValidator,
+    IAuditLog audit,
     ILogger<UserService> logger) : IUserService
 {
     private static readonly TimeSpan TemporaryLifetime = TimeSpan.FromHours(48);
@@ -49,6 +50,7 @@ public sealed class UserService(
         db.Users.Add(user);
         await db.SaveChangesAsync(cancellationToken);
         logger.LogInformation("User created {TargetUserId} roles={Roles}", user.Id, request.Roles);
+        audit.Add("create", "user", user.Id, null, Snapshot(user));
         return new TemporaryCredential(ToDto(user), password);
     }
 
@@ -81,6 +83,7 @@ public sealed class UserService(
 
             var accessChanged = user.IsActive != request.IsActive
                 || !user.UserRoles.Select(r => r.Role.Name).Order().SequenceEqual(request.Roles.Distinct().Order());
+            var before = Snapshot(user);
             user.FullName = request.FullName.Trim();
             user.IsActive = request.IsActive;
             if (accessChanged)
@@ -91,6 +94,7 @@ public sealed class UserService(
 
             await db.SaveChangesAsync(ct);
             logger.LogInformation("User updated {TargetUserId} roles={Roles} active={IsActive}", user.Id, request.Roles, request.IsActive);
+            audit.Add("update", "user", user.Id, before, Snapshot(user));
             return ToDto(user);
         }, cancellationToken);
     }
@@ -107,6 +111,7 @@ public sealed class UserService(
         await EndSessionsAsync(user, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
         logger.LogInformation("Password reset for {TargetUserId}", user.Id);
+        audit.Add("reset-password", "user", user.Id, null, Snapshot(user));
         return new TemporaryCredential(ToDto(user), password);
     }
 
@@ -143,6 +148,15 @@ public sealed class UserService(
                 .SetProperty(t => t.RevokedAt, DateTimeOffset.UtcNow)
                 .SetProperty(t => t.RevocationReason, "admin"), cancellationToken);
     }
+
+    // Solo datos visibles: nunca el hash ni el sello de seguridad.
+    private static object Snapshot(User user) => new
+    {
+        user.Email,
+        user.FullName,
+        Roles = user.UserRoles.Select(r => r.Role.Name).Order().ToArray(),
+        user.IsActive,
+    };
 
     private static UserDto ToDto(User user) => new(
         user.Id, user.Email, user.FullName, user.UserRoles.Select(r => r.Role.Name).Order().ToArray(),

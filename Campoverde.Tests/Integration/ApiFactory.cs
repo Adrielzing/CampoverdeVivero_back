@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using Microsoft.AspNetCore.Hosting;
+using Campoverde.Application.Common.Interfaces;
 using Campoverde.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
@@ -15,6 +16,8 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
     private readonly MemorySink _sink = new();
+
+    public RecordingAuditSink Audit { get; } = new();
 
     public IReadOnlyList<LogEvent> LogEvents => _sink.Events.ToArray();
 
@@ -52,6 +55,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.ConfigureServices(services =>
         {
             services.AddSingleton<ILogEventSink>(_sink);
+            services.AddSingleton<IAuditSink>(Audit);
             services.AddControllers().AddApplicationPart(typeof(ApiFactory).Assembly);
         });
     }

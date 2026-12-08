@@ -34,7 +34,11 @@ try
         .AllowCredentials()
         .WithExposedHeaders(RequestTrace.HeaderName, IdempotentAttribute.ReplayedHeader)));
 
-    builder.Services.AddControllers(options => options.Filters.Add<PasswordChangeRequiredFilter>())
+    builder.Services.AddControllers(options =>
+        {
+            options.Filters.Add<PasswordChangeRequiredFilter>();
+            options.Filters.Add<AuditFlushFilter>();
+        })
         .ConfigureApiBehaviorOptions(options =>
             options.InvalidModelStateResponseFactory = InvalidRequestResponse.Create);
     builder.Services.AddApiServices(builder.Configuration);

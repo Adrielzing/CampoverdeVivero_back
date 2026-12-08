@@ -59,6 +59,8 @@ public static class DependencyInjection
         services.AddSingleton<LoginAttemptLimiter>();
         services.AddScoped<IAdminBootstrapper, AdminBootstrapper>();
 
+        services.AddScoped<IAuditLog, AuditLog>();
+
         services.AddMongoDb(configuration);
 
         return services;

@@ -11,7 +11,7 @@ public sealed record ProbeRequest(string Name, bool Fail = false);
 /// <summary>Endpoint solo de pruebas: inserta una categoría dentro de una operación idempotente.</summary>
 [ApiController]
 [Route("api/v1/test/probe")]
-public class ProbeController(IApplicationDbContext db) : ControllerBase
+public class ProbeController(IApplicationDbContext db, IAuditLog audit) : ControllerBase
 {
     [HttpPost]
     [Idempotent]
@@ -20,6 +20,7 @@ public class ProbeController(IApplicationDbContext db) : ControllerBase
         var category = new Category { Name = request.Name, Slug = $"{request.Name}-{Guid.NewGuid():N}" };
         db.Categories.Add(category);
         await db.SaveChangesAsync(cancellationToken);
+        audit.Add("create", "probe", category.Id, null, new { category.Name });
         if (request.Fail)
         {
             throw new InvalidOperationException("boom");

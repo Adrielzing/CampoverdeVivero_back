@@ -27,6 +27,7 @@ public static class MongoDbExtensions
         // MongoDB es opcional: sin cadena de conexión no se registra.
         if (string.IsNullOrWhiteSpace(connectionString))
         {
+            services.AddSingleton<IAuditSink, NullAuditSink>();
             return services;
         }
 
@@ -35,6 +36,8 @@ public static class MongoDbExtensions
         services.AddSingleton<IMongoClient>(new MongoClient(connectionString));
         services.AddScoped<IMongoDatabase>(sp => sp.GetRequiredService<IMongoClient>().GetDatabase(options.DatabaseName));
         services.AddScoped<IMongoDbContext>(sp => new MongoDbContext(sp.GetRequiredService<IMongoClient>(), options.DatabaseName));
+
+        services.AddSingleton<IAuditSink>(sp => new MongoAuditSink(sp.GetRequiredService<IMongoClient>(), options.DatabaseName));
 
         return services;
     }

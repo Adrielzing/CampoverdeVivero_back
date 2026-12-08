@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Campoverde.Api;
 using Campoverde.Api.Extensions;
 using Campoverde.Api.Filters;
@@ -39,6 +40,7 @@ try
             options.Filters.Add<PasswordChangeRequiredFilter>();
             options.Filters.Add<AuditFlushFilter>();
         })
+        .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()))
         .ConfigureApiBehaviorOptions(options =>
             options.InvalidModelStateResponseFactory = InvalidRequestResponse.Create);
     builder.Services.AddApiServices(builder.Configuration);

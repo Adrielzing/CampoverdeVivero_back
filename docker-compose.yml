@@ -35,6 +35,10 @@ services:
       - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=campoverde_db;Username=postgres;Password=${POSTGRES_PASSWORD}
       - ConnectionStrings__MongoDbConnection=mongodb://campoverde_admin:${MONGO_PASSWORD}@mongo:27017/?authSource=admin
       - JwtSettings__SecretKey=${JWT_SECRET_KEY:?Define JWT_SECRET_KEY en .env (32+ caracteres aleatorios)}
+      - Seed__DefaultPassword=${SEED_PASSWORD:-}
+      - Bootstrap__AdminEmail=${ADMIN_EMAIL:-}
+      - Bootstrap__AdminPassword=${ADMIN_PASSWORD:-}
+      - Cors__AllowedOrigins__0=http://localhost:4200
     volumes:
       - campoverde_logs:/app/logs
       - campoverde_storage:/app/storage

@@ -6,6 +6,8 @@ Capas: `Api` → `Application` y `Infrastructure`; `Infrastructure` → `Applica
 
 ```bash
 dotnet user-secrets set JwtSettings:SecretKey "$(openssl rand -base64 48)" --project Campoverde.Api
+dotnet user-secrets set ConnectionStrings:DefaultConnection "Host=localhost;Port=5432;Database=campoverde_db;Username=postgres;Password=<clave>" --project Campoverde.Api
+dotnet user-secrets set Seed:DefaultPassword "<clave de los usuarios de ejemplo>" --project Campoverde.Api
 dotnet run --project Campoverde.Api   # http://localhost:5252/scalar/v1
 dotnet test Campoverde.slnx
 ```

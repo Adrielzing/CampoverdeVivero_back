@@ -1,3 +1,4 @@
+using Campoverde.Application.Common.Interfaces;
 using Campoverde.Application.Features.Users;
 using Campoverde.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -18,6 +19,18 @@ public static class DatabaseExtensions
         var db = scope.ServiceProvider.GetRequiredService<CampoverdeDbContext>();
         await db.Database.MigrateAsync();
         app.Logger.LogInformation("Database migrations applied.");
+
+        // Nunca hay una contraseña fija en el código ni en los logs.
+        var password = app.Configuration["Seed:DefaultPassword"];
+        if (string.IsNullOrWhiteSpace(password))
+        {
+            app.Logger.LogWarning("Sample data skipped: set Seed:DefaultPassword (user-secrets or .env) and restart.");
+            return;
+        }
+
+        await CampoverdeDbSeeder.SeedAsync(
+            db, scope.ServiceProvider.GetRequiredService<IPasswordHasher>(), password, CancellationToken.None);
+        app.Logger.LogInformation("Sample data ready.");
     }
 
     public static async Task BootstrapAdminAsync(this WebApplication app)

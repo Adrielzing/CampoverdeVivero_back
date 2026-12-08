@@ -21,6 +21,8 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     public string StoragePath { get; } = Path.Combine(Path.GetTempPath(), $"campoverde-tests-{Guid.NewGuid():N}");
 
+    public string AdminConnectionString => _postgres.GetConnectionString();
+
     public IReadOnlyList<LogEvent> LogEvents => _sink.Events.ToArray();
 
     public virtual async Task InitializeAsync()

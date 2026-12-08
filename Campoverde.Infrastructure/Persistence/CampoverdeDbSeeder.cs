@@ -70,6 +70,12 @@ public static class CampoverdeDbSeeder
         }
 
         await db.SaveChangesAsync(cancellationToken);
+        await SeedCatalogAsync(db, cancellationToken);
+        await SeedStoreAsync(db, cancellationToken);
+    }
+
+    private static async Task SeedCatalogAsync(CampoverdeDbContext db, CancellationToken cancellationToken)
+    {
         if (await db.Categories.AnyAsync(cancellationToken))
         {
             return;
@@ -111,5 +117,81 @@ public static class CampoverdeDbSeeder
         }
 
         await db.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <summary>Datos de la tienda (número inventado) y un pedido en cada estado.</summary>
+    private static async Task SeedStoreAsync(CampoverdeDbContext db, CancellationToken cancellationToken)
+    {
+        if (!await db.StoreSettings.AnyAsync(cancellationToken))
+        {
+            db.StoreSettings.Add(new StoreSettings
+            {
+                WhatsAppNumber = "593000000000",
+                Address = "Dirección de ejemplo",
+                OpeningHours = "Lunes a sábado, 9:00 a 17:00",
+            });
+        }
+
+        if (!await db.Orders.AnyAsync(cancellationToken))
+        {
+            var sellerId = await db.Users.Where(u => u.Email == "ventas@campoverde.test").Select(u => u.Id).SingleAsync(cancellationToken);
+            var variants = await db.ProductVariants.Include(v => v.Product)
+                .Where(v => v.Stock >= 10 && v.Product.IsActive)
+                .OrderBy(v => v.Product.Name).ThenBy(v => v.Label)
+                .Take(5).ToListAsync(cancellationToken);
+            if (variants.Count == 5)
+            {
+                foreach (var (status, variant) in Enum.GetValues<OrderStatus>().Zip(variants))
+                {
+                    AddSampleOrder(db, status, variant, sellerId);
+                }
+            }
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    private static void AddSampleOrder(CampoverdeDbContext db, OrderStatus status, ProductVariant variant, Guid sellerId)
+    {
+        OrderStatus[] path = status switch
+        {
+            OrderStatus.New => [OrderStatus.New],
+            OrderStatus.Confirmed => [OrderStatus.New, OrderStatus.Confirmed],
+            OrderStatus.Paid => [OrderStatus.New, OrderStatus.Confirmed, OrderStatus.Paid],
+            OrderStatus.Delivered => [OrderStatus.New, OrderStatus.Confirmed, OrderStatus.Paid, OrderStatus.Delivered],
+            _ => [OrderStatus.New, OrderStatus.Cancelled],
+        };
+        var order = new Order
+        {
+            Source = OrderSource.Web,
+            Status = status,
+            CustomerName = "Cliente de ejemplo",
+            Delivery = DeliveryMethod.Pickup,
+            Subtotal = variant.Price * 2,
+            TrackingKey = Convert.ToHexStringLower(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)),
+            Items =
+            [
+                new OrderItem
+                {
+                    VariantId = variant.Id, ProductName = variant.Product.Name, VariantLabel = variant.Label,
+                    UnitPrice = variant.Price, Quantity = 2,
+                },
+            ],
+            History = path.Select((s, i) => new OrderStatusChange
+            {
+                Status = s, UserId = i == 0 ? null : sellerId, At = DateTimeOffset.UtcNow.AddMinutes(i - path.Length),
+            }).ToList(),
+        };
+        db.Orders.Add(order);
+
+        // Los pedidos confirmados ya descontaron stock; así cuadra con los movimientos.
+        if (status is OrderStatus.Confirmed or OrderStatus.Paid or OrderStatus.Delivered)
+        {
+            variant.Stock -= 2;
+            db.StockMovements.Add(new StockMovement
+            {
+                VariantId = variant.Id, Quantity = -2, Reason = StockReason.Sale, UserId = sellerId, OrderId = order.Id,
+            });
+        }
     }
 }

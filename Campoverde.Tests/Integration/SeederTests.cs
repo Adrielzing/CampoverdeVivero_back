@@ -69,4 +69,17 @@ public class SeederTests(ApiFactory factory) : IAsyncLifetime
 
         Assert.All(await _db.ProductVariants.ToListAsync(), v => Assert.Equal(v.Stock, sums.GetValueOrDefault(v.Id)));
     }
+
+    [Fact]
+    public async Task Seed_HasStoreData_AndOneOrderPerStatus()
+    {
+        Assert.NotEmpty((await _db.StoreSettings.SingleAsync()).WhatsAppNumber);
+        var statuses = await _db.Orders.Select(o => o.Status).ToListAsync();
+        Assert.Equal(Enum.GetValues<Campoverde.Domain.Enums.OrderStatus>(), statuses.Order());
+        Assert.All(await _db.Orders.Include(o => o.Items).Include(o => o.History).ToListAsync(), o =>
+        {
+            Assert.Equal(o.Items.Sum(i => i.UnitPrice * i.Quantity), o.Subtotal);
+            Assert.Contains(o.History, h => h.Status == o.Status);
+        });
+    }
 }

@@ -26,6 +26,8 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     public RecordingAuditSink Audit { get; } = new();
 
+    public RecordingStoreEventSink StoreEvents { get; } = new();
+
     public string StoragePath { get; } = Path.Combine(Path.GetTempPath(), $"campoverde-tests-{Guid.NewGuid():N}");
 
     public string AdminConnectionString => _postgres.GetConnectionString();
@@ -75,6 +77,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         {
             services.AddSingleton<ILogEventSink>(_sink);
             services.AddSingleton<IAuditSink>(Audit);
+            services.AddSingleton<IStoreEventSink>(StoreEvents);
             services.AddControllers().AddApplicationPart(typeof(ApiFactory).Assembly);
         });
     }

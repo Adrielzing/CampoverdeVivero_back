@@ -28,6 +28,7 @@ public static class MongoDbExtensions
         if (string.IsNullOrWhiteSpace(connectionString))
         {
             services.AddSingleton<IAuditSink, NullAuditSink>();
+            services.AddSingleton<IStoreEventSink, NullStoreEventSink>();
             return services;
         }
 
@@ -38,6 +39,7 @@ public static class MongoDbExtensions
         services.AddScoped<IMongoDbContext>(sp => new MongoDbContext(sp.GetRequiredService<IMongoClient>(), options.DatabaseName));
 
         services.AddSingleton<IAuditSink>(sp => new MongoAuditSink(sp.GetRequiredService<IMongoClient>(), options.DatabaseName));
+        services.AddSingleton<IStoreEventSink>(sp => new MongoStoreEventSink(sp.GetRequiredService<IMongoClient>(), options.DatabaseName));
 
         return services;
     }

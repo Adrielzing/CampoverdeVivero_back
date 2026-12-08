@@ -50,6 +50,9 @@ public readonly record struct Error
     public static Error Conflict(string code, string description) =>
         new(code, description, ErrorType.Conflict);
 
+    public static Error Conflict(string code, string description, IReadOnlyList<string> details) =>
+        new(code, description, ErrorType.Conflict, details);
+
     public static Error Conflict(string entityName, string fieldName, object value) =>
         new($"{entityName}.Conflict", $"{entityName} with {fieldName} '{value}' already exists.", ErrorType.Conflict);
 

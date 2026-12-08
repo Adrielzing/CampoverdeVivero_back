@@ -16,6 +16,9 @@ public interface IApplicationDbContext
     DbSet<ProductImage> ProductImages { get; }
     DbSet<StockMovement> StockMovements { get; }
     DbSet<IdempotencyRecord> IdempotencyRecords { get; }
+    DbSet<Order> Orders { get; }
+    DbSet<OrderStatusChange> OrderStatusChanges { get; }
+    DbSet<StoreSettings> StoreSettings { get; }
     DatabaseFacade Database { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);

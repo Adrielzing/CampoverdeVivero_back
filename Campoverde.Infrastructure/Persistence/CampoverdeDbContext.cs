@@ -18,6 +18,9 @@ public class CampoverdeDbContext(DbContextOptions<CampoverdeDbContext> options, 
     public DbSet<ProductImage> ProductImages => Set<ProductImage>();
     public DbSet<StockMovement> StockMovements => Set<StockMovement>();
     public DbSet<IdempotencyRecord> IdempotencyRecords => Set<IdempotencyRecord>();
+    public DbSet<Order> Orders => Set<Order>();
+    public DbSet<OrderStatusChange> OrderStatusChanges => Set<OrderStatusChange>();
+    public DbSet<StoreSettings> StoreSettings => Set<StoreSettings>();
 
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
@@ -40,6 +43,7 @@ public class CampoverdeDbContext(DbContextOptions<CampoverdeDbContext> options, 
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.HasSequence<long>("order_numbers").StartsAt(1001);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(CampoverdeDbContext).Assembly);
         base.OnModelCreating(modelBuilder);
     }

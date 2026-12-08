@@ -67,6 +67,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("JwtSettings:SecretKey", Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(48)));
         builder.UseSetting("Cors:AllowedOrigins:0", "http://localhost:4200");
         builder.UseSetting("Storage:RootPath", StoragePath);
+        builder.UseSetting("OrderThrottling:MaxPerIpPerMinute", "20");
         builder.UseSetting("ForwardedHeaders:KnownProxies:0", TrustedProxy);
         builder.ConfigureServices(services => services.AddSingleton<IStartupFilter, RemoteIpFilter>());
         builder.UseSetting("LoginThrottling:MaxRequestsPerIpPerMinute", "100000");

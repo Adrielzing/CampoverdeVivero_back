@@ -11,4 +11,5 @@ public static class RoleConstants
 
     /// <summary>Roles que un Admin puede asignar al personal.</summary>
     public static readonly IReadOnlyList<string> Staff = [Admin, CatalogEditor, Sales];
+    public const string OrderManagers = $"{Admin},{Sales}";
 }

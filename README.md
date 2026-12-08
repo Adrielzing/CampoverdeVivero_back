@@ -18,8 +18,12 @@ Las pruebas necesitan Docker.
 Usuarios de ejemplo (solo Development, con la clave de `Seed:DefaultPassword`): `admin@campoverde.test`,
 `catalogo@campoverde.test` y `ventas@campoverde.test`.
 
-- **Roles:** `Admin` (todo), `CatalogEditor` (plantas, fotos y stock), `Sales` (ventas, próxima etapa).
-- **Idempotencia:** los `POST` que crean o mueven stock exigen la cabecera `Idempotency-Key`.
+- **Roles:** `Admin` (todo), `CatalogEditor` (plantas, fotos y stock), `Sales` (pedidos y venta en el local).
+- **Idempotencia:** los `POST` que crean pedidos o mueven stock exigen la cabecera `Idempotency-Key`.
+- **Pedidos:** Nuevo → Confirmado (descuenta stock) → Pagado → Entregado; cancelar devuelve el stock.
+  Límite público de `OrderThrottling:MaxPerIpPerMinute` pedidos por IP (10 por defecto).
+- **Eventos de la tienda:** `store_events` en MongoDB, anónimos y borrados a los 90 días.
+- Los datos de ejemplo usan un WhatsApp inventado: cámbialo en `/admin/settings` antes de publicar.
 - **Logs:** consola y `logs/`, con `TraceId` (también en la cabecera `X-Trace-Id`) para seguir cada petición.
 - **Auditoría:** colecciones `audit_log` y `security_events` de MongoDB. Si MongoDB no está, la API sigue.
 - **Fotos:** carpeta `storage/`, servidas en `/files`. Respáldala junto con la base de datos.

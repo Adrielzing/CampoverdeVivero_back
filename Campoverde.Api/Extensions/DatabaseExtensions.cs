@@ -1,3 +1,4 @@
+using Campoverde.Application.Features.Users;
 using Campoverde.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -17,5 +18,16 @@ public static class DatabaseExtensions
         var db = scope.ServiceProvider.GetRequiredService<CampoverdeDbContext>();
         await db.Database.MigrateAsync();
         app.Logger.LogInformation("Database migrations applied.");
+    }
+
+    public static async Task BootstrapAdminAsync(this WebApplication app)
+    {
+        if (string.IsNullOrWhiteSpace(app.Configuration["Bootstrap:AdminEmail"]))
+        {
+            return;
+        }
+
+        await using var scope = app.Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<IAdminBootstrapper>().RunAsync(app.Configuration, CancellationToken.None);
     }
 }

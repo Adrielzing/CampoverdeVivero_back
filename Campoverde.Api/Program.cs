@@ -34,7 +34,7 @@ try
         .AllowCredentials()
         .WithExposedHeaders(RequestTrace.HeaderName, IdempotentAttribute.ReplayedHeader)));
 
-    builder.Services.AddControllers()
+    builder.Services.AddControllers(options => options.Filters.Add<PasswordChangeRequiredFilter>())
         .ConfigureApiBehaviorOptions(options =>
             options.InvalidModelStateResponseFactory = InvalidRequestResponse.Create);
     builder.Services.AddApiServices(builder.Configuration);
@@ -58,6 +58,7 @@ try
     app.UseCors(corsPolicyName);
     app.UseAuthentication();
     app.UseMiddleware<UserLogContextMiddleware>();
+    app.UseRateLimiter();
     app.UseAuthorization();
     app.UseScalarDocumentation();
     app.MapControllers();
@@ -67,6 +68,7 @@ try
        .WithTags("System Health");
 
     await app.InitialiseDatabaseAsync();
+    await app.BootstrapAdminAsync();
 
     app.Run();
 }

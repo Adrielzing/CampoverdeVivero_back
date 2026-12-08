@@ -48,6 +48,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("ConnectionStrings:DefaultConnection", _postgres.GetConnectionString());
         builder.UseSetting("JwtSettings:SecretKey", Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(48)));
         builder.UseSetting("Cors:AllowedOrigins:0", "http://localhost:4200");
+        builder.UseSetting("LoginThrottling:MaxRequestsPerIpPerMinute", "100000");
         builder.ConfigureServices(services =>
         {
             services.AddSingleton<ILogEventSink>(_sink);

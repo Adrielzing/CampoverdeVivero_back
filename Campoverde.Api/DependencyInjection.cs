@@ -1,5 +1,8 @@
 using System.Text;
+using Campoverde.Api.Extensions;
 using Campoverde.Api.Middlewares;
+using Campoverde.Application.Common.Interfaces;
+using Microsoft.EntityFrameworkCore;
 using Campoverde.Api.OpenApi;
 using Campoverde.Application.Common.Models;
 using Campoverde.Infrastructure.Services;
@@ -41,6 +44,18 @@ public static class DependencyInjection
                 };
                 options.Events = new JwtBearerEvents
                 {
+                    // Un usuario desactivado o con sesión revocada pierde el acceso al instante.
+                    OnTokenValidated = async context =>
+                    {
+                        var db = context.HttpContext.RequestServices.GetRequiredService<IApplicationDbContext>();
+                        var userId = context.Principal?.GetUserId();
+                        var stamp = context.Principal?.FindFirst(CustomClaimTypes.SecurityStamp)?.Value;
+                        if (userId is null || !await db.Users.AnyAsync(u =>
+                                u.Id == userId && u.SecurityStamp == stamp && u.IsActive && !u.IsDeleted))
+                        {
+                            context.Fail("Session is no longer valid.");
+                        }
+                    },
                     OnChallenge = async context =>
                     {
                         context.HandleResponse();
@@ -58,6 +73,8 @@ public static class DependencyInjection
             });
 
         services.AddAuthorization();
+        services.AddRateLimiting(configuration);
+        services.AddScoped<ICurrentUserService, CurrentUserService>();
 
         return services;
     }

@@ -1,5 +1,6 @@
 using Campoverde.Application.Common.Constants;
 using Campoverde.Application.Common.Interfaces;
+using Campoverde.Application.Features.Users;
 using Campoverde.Infrastructure.Extensions;
 using Campoverde.Infrastructure.Persistence;
 using Campoverde.Infrastructure.Services;
@@ -53,6 +54,10 @@ public static class DependencyInjection
                 .WithScopedLifetime());
 
         services.AddHostedService<IdempotencyCleanupService>();
+
+        services.AddSingleton<ITokenService, TokenService>();
+        services.AddSingleton<LoginAttemptLimiter>();
+        services.AddScoped<IAdminBootstrapper, AdminBootstrapper>();
 
         services.AddMongoDb(configuration);
 

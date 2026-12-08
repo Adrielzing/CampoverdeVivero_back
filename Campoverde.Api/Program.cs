@@ -1,5 +1,6 @@
 using Campoverde.Api;
 using Campoverde.Api.Extensions;
+using Campoverde.Api.Filters;
 using Campoverde.Api.Middlewares;
 using Campoverde.Application;
 using Campoverde.Application.Common.Tracing;
@@ -31,7 +32,7 @@ try
         .AllowAnyHeader()
         .AllowAnyMethod()
         .AllowCredentials()
-        .WithExposedHeaders(RequestTrace.HeaderName)));
+        .WithExposedHeaders(RequestTrace.HeaderName, IdempotentAttribute.ReplayedHeader)));
 
     builder.Services.AddControllers()
         .ConfigureApiBehaviorOptions(options =>

@@ -48,7 +48,11 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("ConnectionStrings:DefaultConnection", _postgres.GetConnectionString());
         builder.UseSetting("JwtSettings:SecretKey", Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(48)));
         builder.UseSetting("Cors:AllowedOrigins:0", "http://localhost:4200");
-        builder.ConfigureServices(services => services.AddSingleton<ILogEventSink>(_sink));
+        builder.ConfigureServices(services =>
+        {
+            services.AddSingleton<ILogEventSink>(_sink);
+            services.AddControllers().AddApplicationPart(typeof(ApiFactory).Assembly);
+        });
     }
 
     private sealed class MemorySink : ILogEventSink

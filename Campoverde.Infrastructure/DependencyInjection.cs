@@ -52,6 +52,8 @@ public static class DependencyInjection
                 .AsMatchingInterface()
                 .WithScopedLifetime());
 
+        services.AddHostedService<IdempotencyCleanupService>();
+
         services.AddMongoDb(configuration);
 
         return services;

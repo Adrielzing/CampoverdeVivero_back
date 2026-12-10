@@ -67,6 +67,8 @@ public sealed class PublicOrderService(
             CustomerName = request.CustomerName.Trim(),
             Delivery = request.Delivery,
             Sector = request.Delivery == DeliveryMethod.Delivery ? request.Sector!.Trim() : null,
+            Latitude = request.Delivery == DeliveryMethod.Delivery ? request.Latitude : null,
+            Longitude = request.Delivery == DeliveryMethod.Delivery ? request.Longitude : null,
             TrackingKey = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32)),
             Items = lines.Select(l => OrderFactory.Item(variants[l.VariantId], l.Quantity)).ToList(),
             History = [new OrderStatusChange { Status = OrderStatus.New }],

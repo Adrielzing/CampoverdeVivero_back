@@ -7,7 +7,9 @@ namespace Campoverde.Application.Features.Orders;
 
 public sealed record OrderLineRequest(Guid VariantId, int Quantity, decimal ExpectedPrice);
 
-public sealed record PlaceOrderRequest(OrderLineRequest[] Items, string CustomerName, DeliveryMethod Delivery, string? Sector);
+public sealed record PlaceOrderRequest(
+    OrderLineRequest[] Items, string CustomerName, DeliveryMethod Delivery, string? Sector,
+    double? Latitude = null, double? Longitude = null);
 
 public sealed record SaleLineRequest(Guid VariantId, int Quantity);
 
@@ -33,8 +35,8 @@ public sealed record OrderHistoryDto(OrderStatus Status, DateTimeOffset At, stri
 
 public sealed record OrderDetailDto(
     Guid Id, string Code, OrderSource Source, OrderStatus Status, string CustomerName, string? Phone, DeliveryMethod Delivery,
-    string? Sector, decimal Subtotal, decimal? ShippingCost, decimal Total, string TrackingKey, DateTimeOffset CreatedAt,
-    IReadOnlyList<OrderItemDto> Items, IReadOnlyList<OrderHistoryDto> History);
+    string? Sector, double? Latitude, double? Longitude, decimal Subtotal, decimal? ShippingCost, decimal Total,
+    string TrackingKey, DateTimeOffset CreatedAt, IReadOnlyList<OrderItemDto> Items, IReadOnlyList<OrderHistoryDto> History);
 
 public sealed record OrderQuery(OrderStatus? Status, string? Search, int Page = 1, int PageSize = 20);
 
@@ -76,6 +78,10 @@ public sealed class PlaceOrderRequestValidator : AbstractValidator<PlaceOrderReq
         RuleFor(r => r.Delivery).IsInEnum().WithMessage("Elige cómo recibirás el pedido.");
         RuleFor(r => r.Sector).NotEmpty().When(r => r.Delivery == DeliveryMethod.Delivery).WithMessage("Escribe tu sector.");
         RuleFor(r => r.Sector).MaximumLength(120).WithMessage("El sector admite hasta 120 caracteres.");
+        RuleFor(r => r.Latitude).InclusiveBetween(-90d, 90d).WithMessage("La ubicación no es válida.");
+        RuleFor(r => r.Longitude).InclusiveBetween(-180d, 180d).WithMessage("La ubicación no es válida.");
+        RuleFor(r => r).Must(r => (r.Latitude is null) == (r.Longitude is null)).WithName("Latitude")
+            .WithMessage("La ubicación no es válida.");
     }
 }
 

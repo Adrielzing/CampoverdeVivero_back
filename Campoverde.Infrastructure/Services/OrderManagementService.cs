@@ -240,7 +240,7 @@ public sealed class OrderManagementService(
     }
 
     private static OrderDetailDto ToDto(Order o) => new(
-        o.Id, o.Code, o.Source, o.Status, o.CustomerName, o.Phone, o.Delivery, o.Sector, o.Subtotal, o.ShippingCost, o.Total,
+        o.Id, o.Code, o.Source, o.Status, o.CustomerName, o.Phone, o.Delivery, o.Sector, o.Latitude, o.Longitude, o.Subtotal, o.ShippingCost, o.Total,
         o.TrackingKey, o.CreatedAt,
         o.Items.OrderBy(i => i.ProductName).Select(OrderFactory.ToDto).ToList(),
         o.History.OrderBy(h => h.At).Select(h => new OrderHistoryDto(h.Status, h.At, h.User?.FullName)).ToList());

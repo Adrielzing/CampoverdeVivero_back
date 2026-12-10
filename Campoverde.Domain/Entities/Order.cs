@@ -13,6 +13,9 @@ public class Order : BaseAuditableEntity
     public string? Phone { get; set; }
     public DeliveryMethod Delivery { get; set; }
     public string? Sector { get; set; }
+    /// <summary>Punto de entrega que marcó el cliente en el mapa; es opcional.</summary>
+    public double? Latitude { get; set; }
+    public double? Longitude { get; set; }
     public decimal Subtotal { get; set; }
     public decimal? ShippingCost { get; set; }
     /// <summary>Clave secreta del enlace de seguimiento.</summary>
